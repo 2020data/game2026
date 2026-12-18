@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>你先讓我講完！：后里國中放學後大冒險</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 全局字體與基礎設定 */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #1a1025;
+      color: #fff;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* 遊戲主容器 */
+    #game-shell {
+      position: relative;
+      width: 100%;
+      max-width: 1024px;
+      height: 100dvh;
+      max-height: 760px;
+      background: linear-gradient(180deg, #3b1d5e 0%, #8f2d56 38%, #e86f38 72%, #f9c76b 100%);
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 1024px) {
+      #game-shell {
+        border-radius: 20px;
+        border: 3px solid rgba(255, 224, 178, 0.35);
+      }
+    }
+
+    /* 畫面震動特效 */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-8px, 6px) rotate(-0.8deg); }
+      30% { transform: translate(8px, -6px) rotate(0.8deg); }
+      45% { transform: translate(-6px, -4px) rotate(-0.5deg); }
+      60% { transform: translate(6px, 4px) rotate(0.5deg); }
+      75% { transform: translate(-3px, 2px) rotate(0deg); }
+    }
+    .shake {
+      animation: screenShake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    /* 漫畫集中線特效 */
+    #speed-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0;
+      background: repeating-conic-gradient(
+        from 0deg,
+        transparent 0deg 6deg,
+        rgba(255, 255, 255, 0.55) 6deg 8deg,
+        transparent 8deg 14deg
+      );
+      mask-image: radial-gradient(circle, transparent 28%, black 72%);
+      -webkit-mask-image: radial-gradient(circle, transparent 28%, black 72%);
+      transition: opacity 0.12s ease;
+    }
+    #speed-lines.active {
+      opacity: 1;
+    }
+
+    /* 擬聲詞彈出 */
+    @keyframes popImpact {
+      0% { transform: translate(-50%, -50%) scale(0.3) rotate(-14deg); opacity: 0; }
+      25% { transform: translate(-50%, -50%) scale(1.25) rotate(-6deg); opacity: 1; }
+      75% { transform: translate(-50%, -50%) scale(1.0) rotate(-8deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.15) rotate(-8deg); opacity: 0; }
+    }
+    .onomatopoeia {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      z-index: 45;
+      font-size: clamp(3rem, 9vw, 6.2rem);
+      font-weight: 900;
+      color: #fff200;
+      -webkit-text-stroke: 4px #1f0a0a;
+      text-shadow: 6px 6px 0 #d90429, 0 0 28px rgba(255, 80, 0, 0.8);
+      pointer-events: none;
+      white-space: nowrap;
+      animation: popImpact 0.78s cubic-bezier(.17,.89,.32,1.28) forwards;
+    }
+
+    /* 關鍵字閃爍紅字 */
+    @keyframes keywordPulse {
+      0%, 100% { transform: scale(1); color: #ff2a2a; text-shadow: 0 0 8px rgba(255, 42, 42, 0.6); }
+      50% { transform: scale(1.12); color: #ffea00; text-shadow: 0 0 14px rgba(255, 0, 0, 0.95); }
+    }
+    .keyword-alert {
+      display: inline-block;
+      font-weight: 900;
+      color: #ff2a2a;
+      border-bottom: 4px solid #ff2a2a;
+      padding: 0 3px;
+      margin: 0 2px;
+      background: rgba(255, 42, 42, 0.14);
+      border-radius: 4px;
+      animation: keywordPulse 0.45s infinite alternate;
+    }
+
+    /* 紙張飄落 */
+    @keyframes driftLeaf {
+      0% { transform: translate(-20px, -20px) rotate(0deg); opacity: 0; }
+      15% { opacity: 0.9; }
+      85% { opacity: 0.9; }
+      100% { transform: translate(160px, 280px) rotate(260deg); opacity: 0; }
+    }
+    .paper-drift {
+      animation: driftLeaf linear infinite;
+    }
+
+    /* 手電筒掃射動畫 */
+    @keyframes sweepBeam {
+      0% { transform: rotate(-32deg); }
+      50% { transform: rotate(28deg); }
+      100% { transform: rotate(-32deg); }
+    }
+    .flashlight-beam {
+      transform-origin: 50% 100%;
+      animation: sweepBeam 4.4s ease-in-out infinite;
+    }
+
+    /* 彈幕文字海 */
+    @keyframes barrageScroll {
+      0% { transform: translateX(105%); }
+      100% { transform: translateX(-120%); }
+    }
+    .barrage-item {
+      position: absolute;
+      white-space: nowrap;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 2px 2px 0 #8d0801, 0 0 8px rgba(0,0,0,0.8);
+      animation: barrageScroll linear forwards;
+      pointer-events: none;
+    }
+
+    /* 角色微動作 */
+    @keyframes talkBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .talking {
+      animation: talkBounce 0.22s infinite;
+    }
+    @keyframes dashHit {
+      0% { transform: translateX(0); }
+      30% { transform: translateX(-34px) rotate(-6deg); }
+      100% { transform: translateX(0); }
+    }
+    .yu-attack {
+      animation: dashHit 0.32s cubic-bezier(.17,.89,.32,1.28);
+    }
+
+    /* 按鈕立體漫畫感 */
+    .comic-btn {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      box-shadow: 0 6px 0 #660708, 0 10px 20px rgba(0,0,0,0.4);
+    }
+    .comic-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 1px 0 #660708, 0 3px 8px rgba(0,0,0,0.4);
+    }
+    .comic-btn:disabled {
+      opacity: 0.55;
+      filter: grayscale(0.4);
+      cursor: not-allowed;
+    }
+
+    /* 對話框 */
+    .dialogue-box {
+      background: linear-gradient(180deg, rgba(28, 16, 40, 0.94) 0%, rgba(16, 9, 26, 0.97) 100%);
+      border: 3px solid #ffd166;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.55), inset 0 0 16px rgba(255, 190, 92, 0.12);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <!-- 漫畫集中線層 -->
+    <div id="speed-lines"></div>
+    <!-- 擬聲詞層 -->
+    <div id="fx-layer" class="pointer-events-none absolute inset-0 z-40"></div>
+    <!-- 彈幕文字海層 (第三幕專用) -->
+    <div id="barrage-layer" class="pointer-events-none absolute inset-0 z-30 overflow-hidden"></div>
+
+    <!-- 頂部狀態列 -->
+    <header id="hud" class="relative z-20 flex items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-3 bg-black/45 backdrop-blur-md border-b border-amber-200/25">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <span id="act-badge" class="px-2.5 py-1 rounded-full text-xs sm:text-sm font-black bg-amber-400 text-slate-950 shadow whitespace-nowrap">
+          序幕
+        </span>
+        <span id="scene-title" class="text-xs sm:text-sm font-bold text-amber-100 truncate">
+          后里國中放學後
+        </span>
+      </div>
+
+      <!-- 小瑜耐性值 HP -->
+      <div class="flex items-center gap-2 flex-1 max-w-[230px] sm:max-w-[260px] mx-1">
+        <span class="text-[11px] sm:text-xs font-black text-rose-200 whitespace-nowrap">耐性</span>
+        <div class="w-full h-3.5 sm:h-4 bg-slate-900/90 rounded-full p-0.5 border border-rose-300/40 overflow-hidden">
+          <div id="hp-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-400 transition-all duration-300" style="width: 100%;"></div>
+        </div>
+        <span id="hp-text" class="text-[11px] sm:text-xs font-black text-amber-100 w-8 text-right">100</span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-amber-100 bg-white/10 px-2.5 py-1 rounded-full">
+          <span>精準率</span>
+          <span id="acc-text" class="text-amber-300 font-black">100%</span>
+        </div>
+        <button id="audio-toggle" class="p-1.5 sm:px-3 sm:py-1 rounded-full text-xs font-bold bg-white/15 hover:bg-white/25 border border-white/25 transition cursor-pointer" title="切換音效">
+          🔊 <span class="hidden sm:inline">音效開</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 第二幕專用：音量條與倒數條 -->
+    <div id="stealth-hud" class="hidden relative z-20 px-4 py-1.5 bg-slate-950/65 border-b border-amber-300/20 flex items-center gap-3">
+      <span class="text-xs font-black text-yellow-300 whitespace-nowrap">阿哲音量</span>
+      <div class="flex-1 h-3.5 bg-slate-800 rounded-full overflow-hidden border border-white/20 relative">
+        <div class="absolute right-[20%] top-0 bottom-0 w-0.5 bg-red-400/90 z-10"></div>
+        <div id="noise-bar" class="h-full bg-gradient-to-r from-sky-400 via-yellow-400 to-red-600 transition-all duration-75" style="width: 10%;"></div>
+      </div>
+      <span id="stealth-count" class="text-xs font-black text-amber-200 whitespace-nowrap">捂嘴 0/2</span>
+    </div>
+
+    <!-- 第三幕專用：BOSS 戰倒數 -->
+    <div id="boss-hud" class="hidden relative z-20 px-4 py-1.5 bg-red-950/80 border-b border-red-400/50 flex items-center justify-between gap-3">
+      <span class="text-xs sm:text-sm font-black text-yellow-300 animate-pulse">⚠️ 終極演講彈幕！連打 3 次打斷！</span>
+      <div class="flex items-center gap-2">
+        <span id="boss-hits" class="text-xs font-black bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full">0 / 3</span>
+        <span id="boss-timer" class="text-sm font-black text-white w-12 text-right">6.0s</span>
+      </div>
+    </div>
+
+    <!-- 中央舞台場景區 -->
+    <main id="stage" class="relative flex-1 overflow-hidden">
+      <!-- 背景 SVG 容器（隨幕數切換） -->
+      <div id="bg-layer" class="absolute inset-0"></div>
+
+      <!-- 角色立繪區：左阿哲、右小瑜 -->
+      <div id="characters" class="relative z-10 h-full w-full flex items-end justify-between px-2 sm:px-8 pb-1 pointer-events-none">
+        <!-- 阿哲（左） -->
+        <div id="char-zhe" class="w-[42%] max-w-[270px] sm:max-w-[300px] transition-transform duration-200 origin-bottom">
+          <svg id="svg-zhe" viewBox="0 0 240 310" class="w-full h-auto drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)]">
+            <!-- 身體與制服 -->
+            <path d="M55 215 Q120 190 185 215 L205 310 L35 310 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="5"/>
+            <path d="M98 210 L120 265 L142 210 Z" fill="#e2e8f0"/>
+            <!-- 領帶 -->
+            <path d="M114 218 L126 218 L130 278 L120 292 L110 278 Z" fill="#dc2626" stroke="#1e293b" stroke-width="3"/>
+            <!-- 脖子 -->
+            <rect x="104" y="182" width="32" height="32" rx="10" fill="#fde0c5" stroke="#1e293b" stroke-width="4"/>
+            <!-- 頭髮後層 -->
+            <path d="M58 125 Q52 60 120 50 Q188 60 182 125 Q185 155 168 165 L72 165 Q55 155 58 125 Z" fill="#1e293b"/>
+            <!-- 臉 -->
+            <path d="M68 118 Q68 192 120 194 Q172 192 172 118 Q172 80 120 80 Q68 80 68 118 Z" fill="#fde0c5" stroke="#1e293b" stroke-width="5"/>
+            <!-- 瀏海 -->
+            <path d="M64 115 L78 82 L94 110 L112 72 L130 110 L152 78 L170 114 Q176 62 120 54 Q64 62 64 115 Z" fill="#1e293b" stroke="#0f172a" stroke-width="3"/>
+            <!-- 眉毛 -->
+            <g id="zhe-brows" stroke="#1e293b" stroke-width="5" stroke-linecap="round">
+              <line x1="85" y1="118" x2="108" y2="122"/>
+              <line x1="155" y1="118" x2="132" y2="122"/>
+            </g>
+            <!-- 眼睛 -->
+            <g id="zhe-eyes">
+              <ellipse cx="97" cy="138" rx="9" ry="11" fill="#1e293b"/>
+              <ellipse cx="143" cy="138" rx="9" ry="11" fill="#1e293b"/>
+              <circle cx="94" cy="134" r="3.5" fill="#fff"/>
+              <circle cx="140" cy="134" r="3.5" fill="#fff"/>
+            </g>
+            <!-- 眼神發亮特效 -->
+            <g id="zhe-sparkle" opacity="0">
+              <path d="M97 125 L100 135 L110 138 L100 141 L97 151 L94 141 L84 138 L94 135 Z" fill="#fef08a"/>
+              <path d="M143 125 L146 135 L156 138 L146 141 L143 151 L140 141 L130 138 L140 135 Z" fill="#fef08a"/>
+            </g>
+            <!-- 流汗 -->
+            <path id="zhe-sweat" d="M164 108 Q174 122 164 132 Q154 122 164 108 Z" fill="#38bdf8" stroke="#0f172a" stroke-width="2" opacity="0"/>
+            <!-- 嘴巴 -->
+            <ellipse id="zhe-mouth" cx="120" cy="169" rx="14" ry="8" fill="#991b1b" stroke="#1e293b" stroke-width="4"/>
+            <!-- 手勢（比劃） -->
+            <g id="zhe-hand">
+              <circle cx="182" cy="212" r="18" fill="#fde0c5" stroke="#1e293b" stroke-width="4"/>
+              <path d="M174 198 L174 176 M184 196 L186 173" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <!-- 名牌 -->
+            <rect x="64" y="232" width="38" height="16" rx="3" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+            <text x="83" y="244" font-size="10" font-weight="900" text-anchor="middle" fill="#1e293b">阿哲</text>
+          </svg>
+        </div>
+
+        <!-- 小瑜（右） -->
+        <div id="char-yu" class="w-[42%] max-w-[270px] sm:max-w-[300px] transition-transform duration-200 origin-bottom">
+          <svg id="svg-yu" viewBox="0 0 240 310" class="w-full h-auto drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)]">
+            <!-- 馬尾 -->
+            <path d="M166 108 Q212 102 222 168 Q208 205 190 218 Q182 175 164 148 Z" fill="#4a1d36" stroke="#1e293b" stroke-width="4"/>
+            <!-- 身體與水手服 -->
+            <path d="M55 215 Q120 190 185 215 L205 310 L35 310 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="5"/>
+            <path d="M68 208 L120 264 L172 208 L160 202 L120 240 L80 202 Z" fill="#1d4ed8" stroke="#1e293b" stroke-width="4"/>
+            <path d="M110 250 L120 272 L130 250 L120 242 Z" fill="#fbbf24" stroke="#1e293b" stroke-width="3"/>
+            <!-- 脖子 -->
+            <rect x="104" y="182" width="32" height="32" rx="10" fill="#fde0c5" stroke="#1e293b" stroke-width="4"/>
+            <!-- 臉 -->
+            <path d="M68 118 Q68 192 120 194 Q172 192 172 118 Q172 80 120 80 Q68 80 68 118 Z" fill="#fde0c5" stroke="#1e293b" stroke-width="5"/>
+            <!-- 頭髮前層 -->
+            <path d="M64 128 Q60 60 120 52 Q180 60 176 128 L162 112 L145 86 L124 114 L102 82 L78 115 Z" fill="#4a1d36" stroke="#1e293b" stroke-width="4"/>
+            <!-- 髮圈 -->
+            <circle cx="168" cy="108" r="10" fill="#fb7185" stroke="#1e293b" stroke-width="3"/>
+            <!-- 眉毛（依表情變化） -->
+            <g id="yu-brows" stroke="#1e293b" stroke-width="5" stroke-linecap="round">
+              <line x1="84" y1="120" x2="108" y2="124"/>
+              <line x1="156" y1="120" x2="132" y2="124"/>
+            </g>
+            <!-- 眼睛 -->
+            <g id="yu-eyes">
+              <ellipse cx="97" cy="140" rx="9" ry="10" fill="#1e293b"/>
+              <ellipse cx="143" cy="140" rx="9" ry="10" fill="#1e293b"/>
+              <circle cx="94" cy="136" r="3" fill="#fff"/>
+              <circle cx="140" cy="136" r="3" fill="#fff"/>
+            </g>
+            <!-- 青筋符號（生氣時出現） -->
+            <g id="yu-anger" opacity="0" stroke="#ef4444" stroke-width="4" stroke-linecap="round" fill="none">
+              <path d="M68 95 Q75 100 68 108"/>
+              <path d="M84 95 Q77 100 84 108"/>
+              <path d="M69 94 Q76 101 83 94"/>
+              <path d="M69 109 Q76 102 83 109"/>
+            </g>
+            <!-- 嘴巴 -->
+            <path id="yu-mouth" d="M106 168 Q120 166 134 168" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- 防身捲尺 -->
+            <g id="yu-tape" transform="translate(36, 198) rotate(-18)">
+              <rect x="0" y="0" width="44" height="40" rx="10" fill="#facc15" stroke="#1e293b" stroke-width="4"/>
+              <circle cx="22" cy="20" r="9" fill="#1e293b"/>
+              <path d="M-24 18 L0 18 L0 26 L-24 26 Z" fill="#fef08a" stroke="#1e293b" stroke-width="3"/>
+              <line x1="-18" y1="18" x2="-18" y2="23" stroke="#1e293b" stroke-width="2"/>
+              <line x1="-11" y1="18" x2="-11" y2="23" stroke="#1e293b" stroke-width="2"/>
+            </g>
+            <!-- 名牌 -->
+            <rect x="138" y="232" width="38" height="16" rx="3" fill="#bae6fd" stroke="#1e293b" stroke-width="2"/>
+            <text x="157" y="244" font-size="10" font-weight="900" text-anchor="middle" fill="#1e293b">小瑜</text>
+          </svg>
+        </div>
+      </div>
+    </main>
+
+    <!-- 下方對話框與操作區 -->
+    <section id="controls" class="relative z-20 p-2.5 sm:p-4 bg-gradient-to-t from-black/85 via-black/65 to-transparent">
+      <div class="dialogue-box rounded-2xl p-3 sm:p-4 min-h-[126px] sm:min-h-[138px] flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-2 mb-1">
+          <div id="speaker-tag" class="inline-block px-3 py-0.5 rounded-full text-xs sm:text-sm font-black bg-amber-400 text-slate-950 shadow">
+            阿哲
+          </div>
+          <div id="hint-tag" class="text-[11px] sm:text-xs font-bold text-amber-200/90 text-right">
+            紅字出現時按下「打斷！」或空白鍵
+          </div>
+        </div>
+
+        <p id="dialogue-text" class="text-sm sm:text-lg leading-relaxed font-medium text-amber-50 min-h-[54px] sm:min-h-[60px] break-words"></p>
+
+        <div class="flex items-center justify-end gap-2 mt-2">
+          <button id="action-btn" class="comic-btn w-full sm:w-auto px-6 sm:px-10 py-2.5 sm:py-3 rounded-xl bg-gradient-to-b from-red-500 to-rose-700 hover:from-red-400 hover:to-rose-600 text-white font-black text-base sm:text-xl tracking-wider cursor-pointer border-2 border-yellow-300">
+            打斷！（Space）
+          </button>
+          <button id="next-btn" class="hidden comic-btn w-full sm:w-auto px-6 sm:px-10 py-2.5 sm:py-3 rounded-xl bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-base sm:text-xl tracking-wider cursor-pointer border-2 border-white">
+            繼續 ▶
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 開始畫面 Overlay -->
+    <div id="start-screen" class="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#2b1047]/95 via-[#7c254e]/92 to-[#d9632e]/95 backdrop-blur-sm">
+      <div class="inline-block px-4 py-1 rounded-full bg-amber-300 text-slate-950 font-black text-xs sm:text-sm tracking-widest mb-3 shadow-lg">
+        2D 校園喜劇互動式冒險
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-black text-yellow-200 leading-tight drop-shadow-[0_5px_0_#7f1d1d] mb-2">
+        你先讓我講完！
+      </h1>
+      <h2 class="text-lg sm:text-2xl font-bold text-amber-100 mb-6">
+        — 后里國中放學後大冒險 —
+      </h2>
+
+      <div class="bg-black/40 border-2 border-amber-300/40 rounded-2xl p-4 sm:p-5 max-w-md w-full mb-7 text-left text-xs sm:text-sm leading-relaxed text-amber-50 space-y-2">
+        <p><strong class="text-amber-300">🗣️ 阿哲（話癆擔當）</strong>：腦內充滿冷知識與陰謀論，只要一開口就停不下來。</p>
+        <p><strong class="text-sky-300">📏 小瑜（打斷擔當）</strong>：耐性只有三秒的行動派，包包裡隨時準備著防身捲尺。</p>
+        <p><strong class="text-rose-300">🎮 操作方式</strong>：當阿哲的台詞出現<span class="text-red-400 font-black underline">閃爍紅字</span>，或音量條飆升時，立刻點擊紅色按鈕或按下 <kbd class="px-1.5 py-0.5 bg-white/20 rounded font-black">Space</kbd> 鍵打斷他！</p>
+      </div>
+
+      <button id="start-btn" class="comic-btn px-10 py-4 rounded-2xl bg-gradient-to-b from-yellow-300 to-amber-500 text-slate-950 font-black text-xl sm:text-2xl border-3 border-white cursor-pointer hover:scale-105 transition-transform">
+        開始冒險！
+      </button>
+    </div>
+
+    <!-- 結局畫面 Overlay -->
+    <div id="ending-screen" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center bg-slate-950/92 backdrop-blur-md">
+      <div id="ending-badge" class="px-4 py-1 rounded-full text-xs sm:text-sm font-black tracking-widest mb-3"></div>
+      <h2 id="ending-title" class="text-3xl sm:text-5xl font-black text-yellow-200 mb-3 drop-shadow-[0_4px_0_#7f1d1d]"></h2>
+      <p id="ending-desc" class="text-sm sm:text-lg text-amber-50 max-w-xl leading-relaxed mb-6"></p>
+
+      <div class="grid grid-cols-3 gap-3 max-w-md w-full mb-7">
+        <div class="bg-white/10 rounded-xl p-3 border border-white/15">
+          <div class="text-[11px] text-amber-200">精準打斷</div>
+          <div id="stat-hit" class="text-2xl font-black text-emerald-300">0</div>
+        </div>
+        <div class="bg-white/10 rounded-xl p-3 border border-white/15">
+          <div class="text-[11px] text-amber-200">失誤次數</div>
+          <div id="stat-miss" class="text-2xl font-black text-rose-300">0</div>
+        </div>
+        <div class="bg-white/10 rounded-xl p-3 border border-white/15">
+          <div class="text-[11px] text-amber-200">剩餘耐性</div>
+          <div id="stat-hp" class="text-2xl font-black text-yellow-300">0</div>
+        </div>
+      </div>
+
+      <button id="restart-btn" class="comic-btn px-9 py-3.5 rounded-2xl bg-gradient-to-b from-amber-300 to-orange-500 text-slate-950 font-black text-lg sm:text-xl border-2 border-white cursor-pointer">
+        再玩一次
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Web Audio API 即時合成音效系統
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+      // 阿哲高速嗶嗶語音
+      playBlip(pitch = 420) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(pitch + Math.random() * 90, now);
+        gain.gain.setValueAtTime(0.03, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      }
+      // 啪！打斷衝擊音
+      playSlap() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+      // 錯誤提示音
+      playError() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      }
+      // 手電筒警告音
+      playAlarm() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [660, 880].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.12);
+          gain.gain.setValueAtTime(0.12, now + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.11);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.12);
+          osc.stop(now + i * 0.12 + 0.12);
+        });
+      }
+      // 薩克斯風風格溫暖通關旋律
+      playSaxVictory() {
+        if (!this.enabled || !this.ctx) return;
+        const notes = [392, 440, 494, 523, 659, 587, 523, 659, 784];
+        const durations = [0.16, 0.16, 0.16, 0.28, 0.22, 0.16, 0.16, 0.22, 0.55];
+        let t = this.ctx.currentTime;
+        notes.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, t);
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1200, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.11, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + durations[idx]);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + durations[idx] + 0.02);
+          t += durations[idx];
+        });
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // =========================================================================
+    // 精緻 SVG 場景背景
+    // =========================================================================
+    const BACKGROUNDS = {
+      // 第一幕：后里國中夕陽穿堂
+      act1: `
+        <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs>
+            <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3c1b5e"/>
+              <stop offset="45%" stop-color="#b53b5a"/>
+              <stop offset="80%" stop-color="#f2843a"/>
+              <stop offset="100%" stop-color="#ffd166"/>
+            </linearGradient>
+            <linearGradient id="sunRay" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="rgba(255,235,160,0.42)"/>
+              <stop offset="100%" stop-color="rgba(255,200,100,0)"/>
+            </linearGradient>
+          </defs>
+          <rect width="1000" height="500" fill="url(#sky1)"/>
+          <!-- 夕陽 -->
+          <circle cx="500" cy="255" r="95" fill="#fff099" opacity="0.88"/>
+          <!-- 遠方山脈與樹影 -->
+          <path d="M0 320 Q220 265 440 315 Q680 260 1000 325 L1000 500 L0 500 Z" fill="#4f1e3e" opacity="0.7"/>
+          <!-- 穿堂左右柱子 -->
+          <rect x="0" y="0" width="135" height="500" fill="#2d1633"/>
+          <rect x="865" y="0" width="135" height="500" fill="#2d1633"/>
+          <rect x="0" y="0" width="1000" height="58" fill="#231029"/>
+          <!-- 斜照窗光 -->
+          <polygon points="135,58 430,58 680,500 135,500" fill="url(#sunRay)"/>
+          <!-- 校門穿堂牌匾 -->
+          <rect x="390" y="18" width="220" height="36" rx="8" fill="#5c2c1d" stroke="#ffd166" stroke-width="3"/>
+          <text x="500" y="42" font-size="20" font-weight="900" fill="#ffe699" text-anchor="middle">后里國中 穿堂</text>
+          <!-- 佈告欄 -->
+          <rect x="165" y="165" width="175" height="115" rx="6" fill="#6b3d24" stroke="#2d1633" stroke-width="6"/>
+          <rect x="180" y="180" width="42" height="55" fill="#fef3c7" transform="rotate(-3 200 205)"/>
+          <rect x="234" y="186" width="48" height="60" fill="#fde68a" transform="rotate(4 258 216)"/>
+          <rect x="292" y="182" width="35" height="46" fill="#e0f2fe" transform="rotate(-2 310 205)"/>
+          <!-- 穿堂地板透視 -->
+          <polygon points="0,375 1000,375 1000,500 0,500" fill="#3a1c34"/>
+          <line x1="135" y1="375" x2="0" y2="500" stroke="#f59e0b" stroke-opacity="0.25" stroke-width="3"/>
+          <line x1="865" y1="375" x2="1000" y2="500" stroke="#f59e0b" stroke-opacity="0.25" stroke-width="3"/>
+        </svg>
+        <!-- 飄落紙張 -->
+        <div class="paper-drift absolute top-4 left-[18%] w-4 h-5 bg-amber-100/90 rounded-sm shadow" style="animation-duration: 7s;"></div>
+        <div class="paper-drift absolute top-8 left-[62%] w-3.5 h-4 bg-yellow-100/80 rounded-sm shadow" style="animation-duration: 9s; animation-delay: 2s;"></div>
+      `,
+      // 第二幕：夕陽下的操場（紅土跑道、司令台、手電筒）
+      act2: `
+        <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs>
+            <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e1538"/>
+              <stop offset="48%" stop-color="#6b274f"/>
+              <stop offset="82%" stop-color="#d65d38"/>
+              <stop offset="100%" stop-color="#f7b267"/>
+            </linearGradient>
+            <linearGradient id="beamGrad" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="rgba(255,250,170,0.78)"/>
+              <stop offset="100%" stop-color="rgba(255,250,170,0.03)"/>
+            </linearGradient>
+          </defs>
+          <rect width="1000" height="500" fill="url(#sky2)"/>
+          <circle cx="800" cy="210" r="70" fill="#ffcf70" opacity="0.72"/>
+          <!-- 司令台剪影 -->
+          <rect x="330" y="235" width="340" height="105" fill="#211428"/>
+          <rect x="310" y="220" width="380" height="22" rx="4" fill="#180e1f"/>
+          <text x="500" y="275" font-size="18" font-weight="900" fill="#fbbf24" opacity="0.45" text-anchor="middle">后里國中 司令台</text>
+          <!-- 單槓剪影 -->
+          <g stroke="#1b1024" stroke-width="8">
+            <line x1="790" y1="255" x2="790" y2="340"/>
+            <line x1="910" y1="255" x2="910" y2="340"/>
+            <line x1="790" y1="268" x2="910" y2="268"/>
+          </g>
+          <!-- 紅土跑道與草皮 -->
+          <rect x="0" y="335" width="1000" height="165" fill="#9a342a"/>
+          <ellipse cx="500" cy="365" rx="460" ry="30" fill="#2f5a3f" opacity="0.8"/>
+          <path d="M0 390 Q500 355 1000 390" stroke="#ffe4c4" stroke-opacity="0.4" stroke-width="4" fill="none"/>
+          <path d="M0 430 Q500 395 1000 430" stroke="#ffe4c4" stroke-opacity="0.4" stroke-width="4" fill="none"/>
+          <!-- 值週老師剪影與手電筒光束 -->
+          <g id="teacher-beam" class="flashlight-beam" transform-origin="500 320">
+            <polygon points="496,320 400,-30 600,-30 504,320" fill="url(#beamGrad)"/>
+          </g>
+          <circle cx="500" cy="295" r="14" fill="#140b18"/>
+          <rect x="484" y="309" width="32" height="32" rx="8" fill="#140b18"/>
+        </svg>
+      `,
+      // 第三幕：舊音樂教室（暮色窗戶、老舊鋼琴、紙條）
+      act3: `
+        <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+          <defs>
+            <linearGradient id="wall3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#28183b"/>
+              <stop offset="100%" stop-color="#4d2642"/>
+            </linearGradient>
+            <linearGradient id="winSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2b194f"/>
+              <stop offset="65%" stop-color="#9e3759"/>
+              <stop offset="100%" stop-color="#f59e56"/>
+            </linearGradient>
+          </defs>
+          <rect width="1000" height="500" fill="url(#wall3)"/>
+          <!-- 暮色大窗戶 -->
+          <g>
+            <rect x="140" y="68" width="210" height="205" fill="url(#winSky)" stroke="#241226" stroke-width="10"/>
+            <line x1="245" y1="68" x2="245" y2="273" stroke="#241226" stroke-width="7"/>
+            <line x1="140" y1="170" x2="350" y2="170" stroke="#241226" stroke-width="7"/>
+          </g>
+          <g>
+            <rect x="650" y="68" width="210" height="205" fill="url(#winSky)" stroke="#241226" stroke-width="10"/>
+            <line x1="755" y1="68" x2="755" y2="273" stroke="#241226" stroke-width="7"/>
+            <line x1="650" y1="170" x2="860" y2="170" stroke="#241226" stroke-width="7"/>
+          </g>
+          <!-- 老舊鋼琴剪影 -->
+          <rect x="385" y="195" width="230" height="150" rx="8" fill="#180f1f" stroke="#fbbf24" stroke-opacity="0.3" stroke-width="3"/>
+          <rect x="378" y="280" width="244" height="26" fill="#fef3c7"/>
+          <g fill="#180f1f">
+            <rect x="398" y="280" width="12" height="16"/><rect x="424" y="280" width="12" height="16"/>
+            <rect x="464" y="280" width="12" height="16"/><rect x="490" y="280" width="12" height="16"/>
+            <rect x="516" y="280" width="12" height="16"/><rect x="556" y="280" width="12" height="16"/>
+            <rect x="582" y="280" width="12" height="16"/>
+          </g>
+          <!-- 老師留下的紙條 -->
+          <rect x="475" y="218" width="52" height="40" rx="3" fill="#fef08a" stroke="#78350f" stroke-width="2" transform="rotate(-6 500 238)"/>
+          <line x1="485" y1="230" x2="515" y2="227" stroke="#78350f" stroke-width="2"/>
+          <line x1="486" y1="240" x2="512" y2="237" stroke="#78350f" stroke-width="2"/>
+          <!-- 木質地板 -->
+          <rect x="0" y="345" width="1000" height="155" fill="#361c22"/>
+        </svg>
+      `
+    };
+
+    // =========================================================================
+    // 遊戲狀態與資料
+    // =========================================================================
+    const state = {
+      phase: 'start', // start | dialogue | act1_qte | act2_stealth | act3_boss | ending
+      hp: 100,
+      hits: 0,
+      misses: 0,
+      totalInterrupts: 0,
+      stepIndex: 0,
+      typingTimer: null,
+      windowActive: false,
+      windowExpired: false,
+      stealthTimer: null,
+      noise: 10,
+      stealthSuccesses: 0,
+      stealthFails: 0,
+      bossTimer: null,
+      bossTimeLeft: 6.0,
+      bossHits: 0,
+      barrageInterval: null
+    };
+
+    // DOM 快取
+    const el = {
+      shell: document.getElementById('game-shell'),
+      speedLines: document.getElementById('speed-lines'),
+      fxLayer: document.getElementById('fx-layer'),
+      barrageLayer: document.getElementById('barrage-layer'),
+      actBadge: document.getElementById('act-badge'),
+      sceneTitle: document.getElementById('scene-title'),
+      hpBar: document.getElementById('hp-bar'),
+      hpText: document.getElementById('hp-text'),
+      accText: document.getElementById('acc-text'),
+      audioToggle: document.getElementById('audio-toggle'),
+      stealthHud: document.getElementById('stealth-hud'),
+      noiseBar: document.getElementById('noise-bar'),
+      stealthCount: document.getElementById('stealth-count'),
+      bossHud: document.getElementById('boss-hud'),
+      bossHits: document.getElementById('boss-hits'),
+      bossTimer: document.getElementById('boss-timer'),
+      bgLayer: document.getElementById('bg-layer'),
+      charZhe: document.getElementById('char-zhe'),
+      charYu: document.getElementById('char-yu'),
+      zheMouth: document.getElementById('zhe-mouth'),
+      zheSweat: document.getElementById('zhe-sweat'),
+      zheSparkle: document.getElementById('zhe-sparkle'),
+      yuBrows: document.getElementById('yu-brows'),
+      yuMouth: document.getElementById('yu-mouth'),
+      yuAnger: document.getElementById('yu-anger'),
+      speakerTag: document.getElementById('speaker-tag'),
+      hintTag: document.getElementById('hint-tag'),
+      dialogueText: document.getElementById('dialogue-text'),
+      actionBtn: document.getElementById('action-btn'),
+      nextBtn: document.getElementById('next-btn'),
+      startScreen: document.getElementById('start-screen'),
+      startBtn: document.getElementById('start-btn'),
+      endingScreen: document.getElementById('ending-screen'),
+      endingBadge: document.getElementById('ending-badge'),
+      endingTitle: document.getElementById('ending-title'),
+      endingDesc: document.getElementById('ending-desc'),
+      statHit: document.getElementById('stat-hit'),
+      statMiss: document.getElementById('stat-miss'),
+      statHp: document.getElementById('stat-hp'),
+      restartBtn: document.getElementById('restart-btn')
+    };
+
+    // 劇本步驟（第一幕關鍵字打斷 + 第二幕潛行 + 第三幕 BOSS 戰）
+    const ACT1_ROUNDS = [
+      {
+        before: '小瑜妳聽我說！這座穿堂的風水其實跟后里的風向有絕對關係，佈告欄晃動的頻率其實是摩斯密碼，而且說到摩斯密碼，妳知道 ',
+        keyword: '薩克斯風',
+        after: ' 的發明人其實也是——',
+        onomatopoeia: '停！',
+        yuLine: '停！誰管薩克斯風誰發明的！你把樂器室鑰匙掉在哪裡了？',
+        missLine: '太晚了！阿哲一路講到了薩克斯風的簧片材質，小瑜耐性大減！'
+      },
+      {
+        before: '喔對，鑰匙！其實我早上路過合作社，發現今天的蛋餅皮好像比昨天脆了 0.3 毫米，於是我就順便思考了一下麵粉的筋度跟 ',
+        keyword: '操場草皮',
+        after: ' 的——',
+        onomatopoeia: '重點！',
+        yuLine: '重點！所以鑰匙掉在操場？走啦！邊跑邊閉嘴！',
+        missLine: '太晚了！阿哲開始分析起蛋餅皮的碳水化合物結構，小瑜氣到頭痛！'
+      }
+    ];
+
+    // =========================================================================
+    // 視覺特效與角色表情控制
+    // =========================================================================
+    function setBackground(key, badge, title) {
+      el.bgLayer.innerHTML = BACKGROUNDS[key];
+      el.actBadge.textContent = badge;
+      el.sceneTitle.textContent = title;
+    }
+
+    function updateHUD() {
+      state.hp = Math.max(0, Math.min(100, state.hp));
+      el.hpBar.style.width = `${state.hp}%`;
+      el.hpText.textContent = Math.round(state.hp);
+      const total = state.hits + state.misses;
+      const acc = total === 0 ? 100 : Math.round((state.hits / total) * 100);
+      el.accText.textContent = `${acc}%`;
+    }
+
+    function triggerImpactFX(text) {
+      el.shell.classList.remove('shake');
+      void el.shell.offsetWidth;
+      el.shell.classList.add('shake');
+
+      el.speedLines.classList.add('active');
+      setTimeout(() => el.speedLines.classList.remove('active'), 420);
+
+      const div = document.createElement('div');
+      div.className = 'onomatopoeia';
+      div.textContent = text;
+      el.fxLayer.appendChild(div);
+      setTimeout(() => div.remove(), 800);
+
+      el.charYu.classList.remove('yu-attack');
+      void el.charYu.offsetWidth;
+      el.charYu.classList.add('yu-attack');
+    }
+
+    function setZheMood(mood) {
+      el.charZhe.classList.toggle('talking', mood === 'talk');
+      el.zheSparkle.setAttribute('opacity', mood === 'excited' || mood === 'talk' ? '1' : '0');
+      el.zheSweat.setAttribute('opacity', mood === 'sweat' ? '1' : '0');
+      if (mood === 'talk') {
+        el.zheMouth.setAttribute('ry', '11');
+      } else if (mood === 'shock') {
+        el.zheMouth.setAttribute('ry', '14');
+        el.zheMouth.setAttribute('rx', '11');
+      } else {
+        el.zheMouth.setAttribute('ry', '5');
+        el.zheMouth.setAttribute('rx', '14');
+      }
+    }
+
+    function setYuMood(mood) {
+      if (mood === 'angry') {
+        el.yuAnger.setAttribute('opacity', '1');
+        el.yuBrows.innerHTML = `<line x1="84" y1="116" x2="108" y2="128"/><line x1="156" y1="116" x2="132" y2="128"/>`;
+        el.yuMouth.setAttribute('d', 'M105 170 Q120 158 135 170');
+      } else if (mood === 'smile') {
+        el.yuAnger.setAttribute('opacity', '0');
+        el.yuBrows.innerHTML = `<line x1="84" y1="122" x2="108" y2="120"/><line x1="156" y1="122" x2="132" y2="120"/>`;
+        el.yuMouth.setAttribute('d', 'M104 164 Q120 179 136 164');
+      } else {
+        el.yuAnger.setAttribute('opacity', '0');
+        el.yuBrows.innerHTML = `<line x1="84" y1="120" x2="108" y2="124"/><line x1="156" y1="120" x2="132" y2="124"/>`;
+        el.yuMouth.setAttribute('d', 'M106 168 Q120 166 134 168');
+      }
+    }
+
+    function setDialogue(speaker, html, hint = '', isNext = false) {
+      el.speakerTag.textContent = speaker;
+      el.speakerTag.className = speaker === '小瑜'
+        ? 'inline-block px-3 py-0.5 rounded-full text-xs sm:text-sm font-black bg-sky-300 text-slate-950 shadow'
+        : speaker === '系統'
+        ? 'inline-block px-3 py-0.5 rounded-full text-xs sm:text-sm font-black bg-rose-400 text-slate-950 shadow'
+        : 'inline-block px-3 py-0.5 rounded-full text-xs sm:text-sm font-black bg-amber-400 text-slate-950 shadow';
+
+      el.dialogueText.innerHTML = html;
+      el.hintTag.textContent = hint;
+
+      if (isNext) {
+        el.actionBtn.classList.add('hidden');
+        el.nextBtn.classList.remove('hidden');
+      } else {
+        el.nextBtn.classList.add('hidden');
+        el.actionBtn.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 清理計時器
+    // =========================================================================
+    function clearAllTimers() {
+      clearInterval(state.typingTimer);
+      clearInterval(state.stealthTimer);
+      clearInterval(state.bossTimer);
+      clearInterval(state.barrageInterval);
+      el.barrageLayer.innerHTML = '';
+    }
+
+    // =========================================================================
+    // 第一幕：穿堂的危機（關鍵字打斷）
+    // =========================================================================
+    function startAct1Round(idx) {
+      clearAllTimers();
+      state.phase = 'act1_qte';
+      state.stepIndex = idx;
+      state.windowActive = false;
+      state.windowExpired = false;
+
+      el.stealthHud.classList.add('hidden');
+      el.bossHud.classList.add('hidden');
+      setBackground('act1', '第一幕', '穿堂的危機');
+      setZheMood('talk');
+      setYuMood('normal');
+      el.actionBtn.textContent = '打斷！（Space）';
+      el.actionBtn.disabled = false;
+
+      const round = ACT1_ROUNDS[idx];
+      let charPos = 0;
+      const beforeLen = round.before.length;
+      const kwEnd = beforeLen + round.keyword.length;
+      const fullLen = kwEnd + round.after.length;
+
+      setDialogue('阿哲', '', '等紅字出現時按下「打斷！」');
+
+      state.typingTimer = setInterval(() => {
+        charPos++;
+        sfx.playBlip(charPos >= beforeLen ? 520 : 390);
+
+        if (charPos <= beforeLen) {
+          el.dialogueText.innerHTML = round.before.slice(0, charPos);
+        } else if (charPos <= kwEnd) {
+          state.windowActive = true;
+          const kwPart = round.keyword.slice(0, charPos - beforeLen);
+          el.dialogueText.innerHTML = `${round.before}<span class="keyword-alert">${kwPart}</span>`;
+        } else if (charPos <= fullLen) {
+          state.windowActive = true;
+          const afterPart = round.after.slice(0, charPos - kwEnd);
+          el.dialogueText.innerHTML = `${round.before}<span class="keyword-alert">${round.keyword}</span>${afterPart}`;
+        } else {
+          // 太晚沒攔住
+          clearInterval(state.typingTimer);
+          state.windowActive = false;
+          state.windowExpired = true;
+          state.misses++;
+          state.hp -= 25;
+          setZheMood('excited');
+          setYuMood('angry');
+          sfx.playError();
+          updateHUD();
+
+          if (state.hp <= 0) {
+            if (state.totalInterrupts === 0) {
+              showEnding('hidden');
+            } else {
+              showEnding('funny');
+            }
+            return;
+          }
+
+          setDialogue('系統', round.missLine, '再試一次！', true);
+          el.nextBtn.onclick = () => startAct1Round(idx);
+        }
+      }, 62);
+    }
+
+    function handleAct1Interrupt() {
+      state.totalInterrupts++;
+      const round = ACT1_ROUNDS[state.stepIndex];
+
+      if (!state.windowActive) {
+        // 太早打斷
+        state.misses++;
+        state.hp -= 12;
+        sfx.playError();
+        setYuMood('angry');
+        updateHUD();
+        triggerImpactFX('太早了！');
+        if (state.hp <= 0) {
+          showEnding('funny');
+          return;
+        }
+        el.hintTag.textContent = '太早了，阿哲還沒講到關鍵處！（-12 耐性）';
+        return;
+      }
+
+      // 精準打斷成功！
+      clearInterval(state.typingTimer);
+      state.windowActive = false;
+      state.hits++;
+      sfx.playSlap();
+      setZheMood('shock');
+      setYuMood('angry');
+      updateHUD();
+      triggerImpactFX(round.onomatopoeia);
+
+      setDialogue('小瑜', round.yuLine, '打斷成功！', true);
+      el.nextBtn.onclick = () => {
+        if (state.stepIndex + 1 < ACT1_ROUNDS.length) {
+          startAct1Round(state.stepIndex + 1);
+        } else {
+          startAct2Stealth();
+        }
+      };
+    }
+
+    // =========================================================================
+    // 第二幕：夕陽下的操場（潛行與滅音）
+    // =========================================================================
+    function startAct2Stealth() {
+      clearAllTimers();
+      state.phase = 'act2_stealth';
+      state.noise = 12;
+      state.stealthSuccesses = 0;
+      state.stealthFails = 0;
+
+      setBackground('act2', '第二幕', '夕陽下的操場');
+      el.stealthHud.classList.remove('hidden');
+      el.bossHud.classList.add('hidden');
+      el.stealthCount.textContent = '捂嘴 0/2';
+      el.actionBtn.textContent = '捂嘴！（Space）';
+      el.actionBtn.disabled = false;
+
+      setZheMood('talk');
+      setYuMood('normal');
+      setDialogue(
+        '阿哲',
+        '（超大氣音）小瑜妳看那隻手電筒的流明數，少說有五百以上！難道學校晚上有野生動物會翻牆進來嗎……',
+        '音量飆過紅線前按下「捂嘴！」'
+      );
+
+      state.stealthTimer = setInterval(() => {
+        state.noise += 2.2;
+        el.noiseBar.style.width = `${Math.min(100, state.noise)}%`;
+        if (Math.random() < 0.25) sfx.playBlip(340);
+
+        if (state.noise >= 88) {
+          // 被手電筒照到
+          state.noise = 20;
+          state.misses++;
+          state.stealthFails++;
+          state.hp -= 28;
+          sfx.playAlarm();
+          setZheMood('sweat');
+          setYuMood('angry');
+          triggerImpactFX('被照到了！');
+          updateHUD();
+          el.hintTag.textContent = '值週老師照過來了！（-28 耐性）';
+
+          if (state.hp <= 0 || state.stealthFails >= 2) {
+            clearInterval(state.stealthTimer);
+            showEnding('funny');
+          }
+        }
+      }, 65);
+    }
+
+    function handleAct2Muffle() {
+      state.totalInterrupts++;
+      state.hits++;
+      state.stealthSuccesses++;
+      state.noise = 10;
+      el.noiseBar.style.width = '10%';
+      el.stealthCount.textContent = `捂嘴 ${state.stealthSuccesses}/2`;
+      sfx.playSlap();
+      setZheMood('shock');
+      setYuMood('angry');
+      triggerImpactFX('捂嘴！');
+      updateHUD();
+
+      if (state.stealthSuccesses >= 2) {
+        clearInterval(state.stealthTimer);
+        setDialogue(
+          '小瑜',
+          '（極低聲）你再講一個字我就把你塞進垃圾桶。……咦？鑰匙就在我鞋子旁邊。快跑，去舊音樂教室！',
+          '潛行成功！',
+          true
+        );
+        el.nextBtn.onclick = startAct3Intro;
+      } else {
+        el.hintTag.textContent = '漂亮！再壓制 1 次就能脫身！';
+      }
+    }
+
+    // =========================================================================
+    // 第三幕：舊音樂教室（最終 BOSS 戰）
+    // =========================================================================
+    function startAct3Intro() {
+      clearAllTimers();
+      state.phase = 'dialogue';
+      el.stealthHud.classList.add('hidden');
+      setBackground('act3', '第三幕', '舊音樂教室');
+      setZheMood('sweat');
+      setYuMood('normal');
+
+      setDialogue(
+        '系統',
+        '桌上放著社團老師的紙條：「鑰匙其實在我這裡，下次再粗心就罰寫校規。」阿哲陷入了三秒的深思，隨即深吸一大口氣……',
+        '準備迎接終極演講！',
+        true
+      );
+      el.nextBtn.onclick = startAct3Boss;
+    }
+
+    function spawnBarrageLine() {
+      const lines = [
+        '第一章：晨間血糖與海馬迴的認知偏差！',
+        '其實台灣炸雞排的歷史可以追溯到——',
+        '十七個小標題分析我為什麼記錯！',
+        '根據后里風水學與薩克斯風共鳴理論！',
+        '合作社蛋餅皮脆度增加0.3毫米！',
+        '妳聽我說這絕對是外星坐騎的陰謀！'
+      ];
+      const div = document.createElement('div');
+      div.className = 'barrage-item';
+      div.textContent = lines[Math.floor(Math.random() * lines.length)];
+      div.style.top = `${12 + Math.random() * 58}%`;
+      div.style.fontSize = `${1.05 + Math.random() * 0.9}rem`;
+      div.style.animationDuration = `${2.2 + Math.random() * 1.4}s`;
+      el.barrageLayer.appendChild(div);
+      setTimeout(() => div.remove(), 3800);
+    }
+
+    function startAct3Boss() {
+      clearAllTimers();
+      state.phase = 'act3_boss';
+      state.bossTimeLeft = 6.0;
+      state.bossHits = 0;
+
+      el.bossHud.classList.remove('hidden');
+      el.bossHits.textContent = '0 / 3';
+      el.bossTimer.textContent = '6.0s';
+      el.actionBtn.textContent = '連打打斷！（Space）';
+      el.actionBtn.disabled = false;
+
+      setZheMood('excited');
+      setYuMood('angry');
+      setDialogue(
+        '阿哲',
+        '我現在決定用三個章節、十七個小標題為妳分析我為什麼會記錯——第一章：晨間血糖與海馬迴的——',
+        '倒數結束前連續點擊 3 次！'
+      );
+
+      spawnBarrageLine();
+      state.barrageInterval = setInterval(spawnBarrageLine, 480);
+
+      state.bossTimer = setInterval(() => {
+        state.bossTimeLeft -= 0.1;
+        el.bossTimer.textContent = `${Math.max(0, state.bossTimeLeft).toFixed(1)}s`;
+        if (Math.random() < 0.35) sfx.playBlip(580);
+
+        if (state.bossTimeLeft <= 0) {
+          clearAllTimers();
+          state.misses++;
+          state.hp = 0;
+          updateHUD();
+          showEnding('funny');
+        }
+      }, 100);
+    }
+
+    function handleAct3BossHit() {
+      state.totalInterrupts++;
+      state.hits++;
+      state.bossHits++;
+      el.bossHits.textContent = `${state.bossHits} / 3`;
+      sfx.playSlap();
+      updateHUD();
+
+      const quotes = [
+        { fx: '不用！', line: '小瑜（第 1 擊）：「不用第一章了！」' },
+        { fx: '閉嘴！', line: '小瑜（第 2 擊）：「也不用十七個小標題了！」' },
+        { fx: '請客！', line: '小瑜（第 3 擊・奧義）：「你現在、立刻、給我陪我去吃晚餐，你請客！」' }
+      ];
+      const q = quotes[state.bossHits - 1];
+      triggerImpactFX(q.fx);
+      el.dialogueText.textContent = q.line;
+
+      if (state.bossHits >= 3) {
+        clearAllTimers();
+        el.bossHud.classList.add('hidden');
+        setZheMood('normal');
+        setYuMood('smile');
+        sfx.playSaxVictory();
+
+        setDialogue(
+          '阿哲',
+          '（沉默了整整三秒，燦爛一笑）好啊！那我們去買雞排！說到雞排，妳知道台灣炸雞排的歷史其實可以追溯到——',
+          '通關！',
+          true
+        );
+        el.nextBtn.onclick = () => {
+          setYuMood('smile');
+          setDialogue(
+            '小瑜',
+            '（舉起捲尺，夕陽拉長兩人的影子）「閉嘴，走路！」',
+            '前往結局',
+            true
+          );
+          el.nextBtn.onclick = () => showEnding('true');
+        };
+      }
+    }
+
+    // =========================================================================
+    // 結局畫面
+    // =========================================================================
+    function showEnding(type) {
+      clearAllTimers();
+      state.phase = 'ending';
+
+      if (type === 'true') {
+        el.endingBadge.textContent = 'TRUE ENDING';
+        el.endingBadge.className = 'px-4 py-1 rounded-full text-xs sm:text-sm font-black tracking-widest mb-3 bg-emerald-400 text-slate-950';
+        el.endingTitle.textContent = '【默契滿分】';
+        el.endingDesc.textContent = '兩人成功在門禁前走出后里國中，邊吵邊去買雞排。其實小瑜早就習慣聽阿哲講廢話了——只是她絕對不會承認。';
+      } else if (type === 'hidden') {
+        el.endingBadge.textContent = 'HIDDEN ENDING';
+        el.endingBadge.className = 'px-4 py-1 rounded-full text-xs sm:text-sm font-black tracking-widest mb-3 bg-purple-400 text-slate-950';
+        el.endingTitle.textContent = '【宇宙的盡頭】';
+        el.endingDesc.textContent = '你全程一次都沒打斷阿哲。小瑜直接坐在穿堂睡著了……據說到了隔天升旗典禮，阿哲還在講第一章。';
+      } else {
+        el.endingBadge.textContent = 'COMEDY ENDING';
+        el.endingBadge.className = 'px-4 py-1 rounded-full text-xs sm:text-sm font-black tracking-widest mb-3 bg-rose-400 text-slate-950';
+        el.endingTitle.textContent = '【校長室一日遊】';
+        el.endingDesc.textContent = '兩人被值週老師抓去教務處罰站。結果阿哲開始跟主任科普「罰站的脊椎力學」，講到連主任都崩潰直接放他們回家。';
+      }
+
+      el.statHit.textContent = state.hits;
+      el.statMiss.textContent = state.misses;
+      el.statHp.textContent = Math.max(0, Math.round(state.hp));
+      el.endingScreen.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 互動事件綁定
+    // =========================================================================
+    function handleAction() {
+      sfx.init();
+      if (state.phase === 'act1_qte') handleAct1Interrupt();
+      else if (state.phase === 'act2_stealth') handleAct2Muffle();
+      else if (state.phase === 'act3_boss') handleAct3BossHit();
+    }
+
+    function startNewGame() {
+      sfx.init();
+      state.hp = 100;
+      state.hits = 0;
+      state.misses = 0;
+      state.totalInterrupts = 0;
+      updateHUD();
+      el.startScreen.classList.add('hidden');
+      el.endingScreen.classList.add('hidden');
+      startAct1Round(0);
+    }
+
+    el.startBtn.addEventListener('click', startNewGame);
+    el.restartBtn.addEventListener('click', startNewGame);
+    el.actionBtn.addEventListener('click', handleAction);
+
+    el.audioToggle.addEventListener('click', () => {
+      sfx.init();
+      const on = sfx.toggle();
+      el.audioToggle.innerHTML = on ? '🔊 <span class="hidden sm:inline">音效開</span>' : '🔇 <span class="hidden sm:inline">靜音</span>';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (state.phase === 'start') {
+          startNewGame();
+        } else if (!el.nextBtn.classList.contains('hidden')) {
+          el.nextBtn.click();
+        } else {
+          handleAction();
+        }
+      }
+    });
+
+    // 初始化預覽背景
+    setBackground('act1', '序幕', '后里國中放學後');
+  </script>
+</body>
+</html>
